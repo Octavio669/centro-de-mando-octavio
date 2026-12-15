@@ -1,8 +1,10 @@
 {
   "name": "centro-de-mando-octavio",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-15",
   "assets": {
     "directory": "./public",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   }
 }
