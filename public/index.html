@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Centro de Mando operativo diario y Agente Director de Operaciones IA (Gemini 3.5 Flash-Lite) para Octavio Andrés Páez." />
   <meta name="theme-color" content="#0B0D11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
   <title>Centro de Mando — Octavio</title>
   <style>
     :root {
@@ -1183,13 +1187,38 @@
       border-color: var(--low-border);
     }
 
-    .badge-conn {
+    .badge-conn,
+    .badge-prio-btn {
       cursor: pointer;
       transition: opacity 0.15s var(--ease);
     }
 
-    .badge-conn:hover {
+    .badge-conn:hover,
+    .badge-prio-btn:hover {
       opacity: 0.82;
+    }
+
+    .task-inline-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--blue-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.18);
+    }
+
+    .backup-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .backup-row .btn-subtle {
+      flex: 1;
     }
 
     .badge-Online {
@@ -2262,6 +2291,18 @@
         </select>
       </div>
 
+      <div class="field-group">
+        <span class="field-label">Respaldo de Datos (Tareas, Hábitos y Racha)</span>
+        <div class="backup-row">
+          <button type="button" class="btn-subtle" id="exportBackupBtn">Exportar JSON</button>
+          <button type="button" class="btn-subtle" id="importBackupBtn">Importar JSON</button>
+          <input type="file" id="importBackupFile" accept="application/json,.json" style="display:none;" />
+        </div>
+        <p class="field-hint">
+          Útil para sincronizar tu panel entre teléfono y PC. Tu API Key nunca se incluye en el respaldo.
+        </p>
+      </div>
+
       <div class="modal-actions">
         <button type="button" class="btn-danger" id="clearApiKeyBtn" style="margin-right:auto;">Borrar Key</button>
         <button type="button" class="btn-subtle" id="cancelSettingsBtn">Cancelar</button>
@@ -2502,6 +2543,9 @@
         apiKeyInput: document.getElementById("apiKeyInput"),
         toggleApiVisibilityBtn: document.getElementById("toggleApiVisibilityBtn"),
         modelSelect: document.getElementById("modelSelect"),
+        exportBackupBtn: document.getElementById("exportBackupBtn"),
+        importBackupBtn: document.getElementById("importBackupBtn"),
+        importBackupFile: document.getElementById("importBackupFile"),
 
         resetModal: document.getElementById("resetModal"),
         resetDayBtn: document.getElementById("resetDayBtn"),
@@ -3007,6 +3051,51 @@
         showToast(`"${task.title}" cambiada a ${task.connection}`);
       }
 
+      function cycleTaskPriority(id) {
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        const order = ["Alta", "Media", "Baja"];
+        const nextIdx = (order.indexOf(task.priority) + 1) % order.length;
+        task.priority = order[nextIdx];
+        saveTasks();
+        renderTasks();
+        showToast(`Prioridad actualizada: ${task.priority}`);
+      }
+
+      function startInlineTaskEdit(task, titleEl) {
+        if (!titleEl || titleEl.querySelector("input")) return;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "task-inline-input";
+        input.value = task.title;
+        input.maxLength = 160;
+
+        let finished = false;
+        const commit = () => {
+          if (finished) return;
+          finished = true;
+          const next = input.value.trim();
+          if (next && next !== task.title) {
+            task.title = next;
+            saveTasks();
+            renderHabits();
+            showToast("Tarea actualizada");
+          }
+          renderTasks();
+        };
+
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); commit(); }
+          if (e.key === "Escape") { finished = true; renderTasks(); }
+        });
+        input.addEventListener("blur", commit);
+
+        titleEl.textContent = "";
+        titleEl.appendChild(input);
+        input.focus();
+        input.select();
+      }
+
       function deleteTask(id) {
         state.tasks = state.tasks.filter((t) => t.id !== id);
         if (state.timer.focusTaskId === id) {
@@ -3093,14 +3182,17 @@
               <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </button>
             <div class="task-main">
-              <div class="task-title">${escapeHtml(task.title)}</div>
+              <div class="task-title" title="Doble clic para editar">${escapeHtml(task.title)}</div>
               <div class="task-badges">
                 <span class="badge badge-cat">${escapeHtml(task.category)}</span>
-                <span class="badge badge-prio-${escapeHtml(task.priority)}">${escapeHtml(task.priority)}</span>
+                <button type="button" class="badge badge-prio-btn badge-prio-${escapeHtml(task.priority)}" title="Clic para cambiar prioridad">${escapeHtml(task.priority)}</button>
                 <button type="button" class="badge badge-conn badge-${escapeHtml(task.connection)}" title="Clic para cambiar entre Online y Offline">${escapeHtml(task.connection)}</button>
               </div>
             </div>
             <div class="task-actions">
+              <button type="button" class="task-mini-btn edit-task-btn" title="Editar título" aria-label="Editar título">
+                <svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              </button>
               <button type="button" class="task-mini-btn focus-btn" title="Enfocar en temporizador" aria-label="Enfocar en temporizador">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
@@ -3110,7 +3202,11 @@
             </div>
           `;
 
+          const titleEl = item.querySelector(".task-title");
+          titleEl.addEventListener("dblclick", () => startInlineTaskEdit(task, titleEl));
+          item.querySelector(".edit-task-btn").addEventListener("click", () => startInlineTaskEdit(task, titleEl));
           item.querySelector(".task-check").addEventListener("click", () => toggleTaskComplete(task.id));
+          item.querySelector(".badge-prio-btn").addEventListener("click", () => cycleTaskPriority(task.id));
           item.querySelector(".badge-conn").addEventListener("click", () => toggleTaskConnection(task.id));
           item.querySelector(".focus-btn").addEventListener("click", () => focusTaskInTimer(task));
           item.querySelector(".del-btn").addEventListener("click", () => deleteTask(task.id));
@@ -3877,6 +3973,68 @@ Reglas estrictas para ese JSON:
           showToast("API Key eliminada del navegador");
         });
 
+        // Backup Export / Import (never includes API Key)
+        el.exportBackupBtn.addEventListener("click", () => {
+          const payload = {
+            app: "Centro de Mando — Octavio",
+            exportedAt: new Date().toISOString(),
+            tasks: state.tasks,
+            habits: state.habits,
+            stats: state.stats,
+            blackoutMode: state.blackoutMode
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `centro-de-mando-respaldo-${todayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("Respaldo JSON descargado");
+        });
+
+        el.importBackupBtn.addEventListener("click", () => {
+          el.importBackupFile.value = "";
+          el.importBackupFile.click();
+        });
+
+        el.importBackupFile.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || "{}"));
+              if (Array.isArray(parsed.habits)) {
+                state.habits = parsed.habits;
+                saveHabits();
+              }
+              if (Array.isArray(parsed.tasks)) {
+                state.tasks = parsed.tasks;
+                saveTasks();
+              }
+              if (parsed.stats && typeof parsed.stats === "object") {
+                state.stats = { ...state.stats, ...parsed.stats };
+                saveStats();
+              }
+              if (typeof parsed.blackoutMode === "boolean") {
+                state.blackoutMode = parsed.blackoutMode;
+                safeWriteLS(STORAGE.BLACKOUT, state.blackoutMode);
+                applyBlackoutUI();
+              }
+              renderHabits();
+              renderTasks();
+              closeSettingsModal();
+              showToast("Respaldo importado correctamente");
+            } catch {
+              showToast("El archivo JSON no es válido");
+            }
+          };
+          reader.readAsText(file);
+        });
+
         // Reset day
         el.resetDayBtn.addEventListener("click", openResetModal);
         el.closeResetBtn.addEventListener("click", closeResetModal);
@@ -3917,6 +4075,15 @@ Reglas estrictas para ese JSON:
         });
       }
 
+      function registerOfflineWorker() {
+        if (
+          "serviceWorker" in navigator &&
+          (window.location.protocol === "https:" || window.location.hostname === "localhost")
+        ) {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        }
+      }
+
       /* ==================== INIT ==================== */
       function init() {
         loadState();
@@ -3929,6 +4096,7 @@ Reglas estrictas para ese JSON:
         updateApiStatusUI();
         renderChat();
         bindEvents();
+        registerOfflineWorker();
       }
 
       init();

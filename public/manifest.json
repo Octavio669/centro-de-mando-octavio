@@ -1,0 +1,19 @@
+{
+  "name": "Centro de Mando — Octavio",
+  "short_name": "Centro Mando",
+  "description": "Sistema operativo diario y Agente Director de Operaciones IA (Gemini 3.5 Flash-Lite).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0D11",
+  "theme_color": "#0B0D11",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
