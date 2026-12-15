@@ -13,8 +13,8 @@ Aplicación web operativa personal estilo Notion (PWA autocontenida y optimizada
 - **Pestaña 3 — Semana:** vista **Agenda** (Lunes a Domingo con checklist diario y Bitácora: *Positivo*, *Malo*, *Por mejorar*), **Balance** (cumplimiento, tiempo real por hábito, análisis con IA y *Cerrar y reiniciar semana*) e **Historial** permanente.
 - **Pestaña 4 — Agente IA (`gemini-3.5-flash-lite`):**
   - **Asistente general completo** estilo Gemini para cualquier tema, conectado en vivo a toda la memoria e imágenes de la app.
-  - **Control real de la app (Function Calling):** ejecuta automáticamente `editar_cronograma_habito`, `agregar_tarea_calendario`, `marcar_completado`, `registrar_tiempo`, `agregar_nota_bitacora` y `crear_nuevo_habito`, mostrando tarjetas visuales de confirmación en el chat y guardando los cambios al instante.
-  - **Modo «Hablar en vivo»:** conversación bidireccional continua por voz en español (`SpeechRecognition` + `speechSynthesis`) con indicadores de estado (*Escuchando...*, *Procesando acción...*, *Hablando...*) y ejecución de acciones reales por voz.
+  - **Control real de la app (Function Calling):** ejecuta automáticamente `editar_cronograma_habito`, `agregar_tarea_calendario`, `marcar_completado`, `registrar_tiempo`, `agregar_nota_bitacora`, `crear_nuevo_habito` y `controlar_cronometro`, actualizando la vista actual con destello visual en tiempo real y tarjetas de confirmación en el chat.
+  - **Barra flotante «Hablar en vivo» (estilo Dynamic Island):** píldora global persistente debajo de la cabecera (visible en *Hoy*, *Hábitos*, *Semana* y *Agente IA* sin bloquear la pantalla), con ondas animadas de estado (*Escuchando*, *Procesando*, *Hablando*, *Silenciado*), subtítulo tocable para saltar al chat, botón de silenciar, botón **Colgar** y ciclo semidúplex anti-bloqueos para iPhone Safari/PWA.
 - **Persistencia blindada:** respaldo triple de la API Key (`localStorage`, `IndexedDB` y cookie de 1 año), soporte nativo para el secreto `GEMINI_API_KEY` en Cloudflare Workers (`src/worker.js`) y exportación/importación JSON total.
 
 ## Despliegue automático en Cloudflare Workers

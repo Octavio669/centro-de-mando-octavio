@@ -593,92 +593,191 @@
     .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .send-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-    /* ==================== LIVE VOICE CALL OVERLAY ==================== */
-    .live-voice-overlay {
+    /* ==================== FLOATING GLOBAL LIVE VOICE BAR (DYNAMIC ISLAND) ==================== */
+    .live-voice-bar-wrap {
       position: fixed;
-      inset: 0;
-      z-index: 150;
+      top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 8px);
+      left: 0;
+      right: 0;
+      z-index: 65;
       display: none;
-      flex-direction: column;
+      justify-content: center;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+    body.live-voice-active .live-voice-bar-wrap {
+      display: flex;
+      animation: islandDropIn 0.24s var(--ease);
+    }
+    @keyframes islandDropIn {
+      from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    body.live-voice-active .pane-scroll { padding-top: 66px; }
+    body.live-voice-active .chat-messages { padding-top: 66px; }
+
+    .live-voice-island {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 560px;
+      min-height: 46px;
+      padding: 6px 8px 6px 12px;
+      border-radius: 999px;
+      background: rgba(13, 18, 28, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--blue-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(96, 165, 250, 0.14);
+      display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: calc(22px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px));
-      background: radial-gradient(circle at 50% 28%, #13203B 0%, #0A0D14 58%, #07090D 100%);
+      gap: 9px;
+      transition: border-color 0.22s var(--ease), box-shadow 0.22s var(--ease);
+    }
+
+    .live-voice-island[data-state="listening"] {
+      border-color: rgba(52, 211, 153, 0.48);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58), 0 0 18px rgba(52, 211, 153, 0.14);
+    }
+    .live-voice-island[data-state="processing"] {
+      border-color: rgba(129, 140, 248, 0.52);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58), 0 0 18px rgba(129, 140, 248, 0.18);
+    }
+    .live-voice-island[data-state="speaking"] {
+      border-color: rgba(96, 165, 250, 0.62);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58), 0 0 20px rgba(59, 130, 246, 0.22);
+    }
+    .live-voice-island[data-state="muted"] {
+      border-color: var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .lv-jump-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      padding: 2px 2px;
+      border-radius: 999px;
+    }
+
+    .lv-indicator {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+    }
+    .live-voice-island[data-state="processing"] .lv-indicator {
+      background: rgba(129, 140, 248, 0.16);
+      border-color: rgba(129, 140, 248, 0.42);
+    }
+    .live-voice-island[data-state="speaking"] .lv-indicator {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(96, 165, 250, 0.48);
+    }
+    .live-voice-island[data-state="muted"] .lv-indicator {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .lv-waves { display: flex; align-items: center; gap: 2.5px; height: 15px; }
+    .lv-waves span {
+      width: 2.5px;
+      height: 5px;
+      border-radius: 999px;
+      background: #34D399;
+      animation: lvWave 0.9s infinite ease-in-out;
+    }
+    .lv-waves span:nth-child(2) { animation-delay: 0.15s; background: #60A5FA; }
+    .lv-waves span:nth-child(3) { animation-delay: 0.30s; background: #34D399; }
+    .lv-waves span:nth-child(4) { animation-delay: 0.45s; background: #60A5FA; }
+    .live-voice-island[data-state="speaking"] .lv-waves span { background: #60A5FA; animation-duration: 0.65s; }
+    .live-voice-island[data-state="speaking"] .lv-waves span:nth-child(2),
+    .live-voice-island[data-state="speaking"] .lv-waves span:nth-child(4) { background: #34D399; }
+    @keyframes lvWave { 0%, 100% { height: 4px; opacity: 0.55; } 50% { height: 14px; opacity: 1; } }
+
+    .lv-proc-dot {
+      display: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #818CF8;
+      box-shadow: 0 0 10px rgba(129, 140, 248, 0.85);
+      animation: pulseLive 0.85s infinite ease-in-out;
+    }
+    .lv-muted-svg { display: none; width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .live-voice-island[data-state="processing"] .lv-waves { display: none; }
+    .live-voice-island[data-state="processing"] .lv-proc-dot { display: block; }
+    .live-voice-island[data-state="muted"] .lv-waves { display: none; }
+    .live-voice-island[data-state="muted"] .lv-muted-svg { display: block; }
+
+    .lv-text-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .lv-state-line { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: #86EFAC; line-height: 1.15; }
+    .live-voice-island[data-state="processing"] .lv-state-line { color: #C7D2FE; }
+    .live-voice-island[data-state="speaking"] .lv-state-line { color: var(--blue-ice); }
+    .live-voice-island[data-state="muted"] .lv-state-line { color: var(--text-secondary); }
+    .lv-subtitle {
+      font-size: 12px;
       color: var(--text-primary);
-    }
-    .live-voice-overlay.open { display: flex; animation: fadeIn 0.2s var(--ease); }
-
-    .live-voice-top { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: space-between; }
-    .live-state-pill {
-      display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
-      background: rgba(96, 165, 250, 0.14); border: 1px solid var(--blue-border); color: var(--blue-ice);
-    }
-    .live-state-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue-steel); animation: pulseLive 1.1s infinite; }
-    .live-voice-overlay[data-state="processing"] .live-state-pill { background: rgba(129, 140, 248, 0.16); border-color: rgba(129, 140, 248, 0.4); color: #C7D2FE; }
-    .live-voice-overlay[data-state="processing"] .live-state-dot { background: #818CF8; }
-    .live-voice-overlay[data-state="speaking"] .live-state-pill { background: var(--green-soft); border-color: var(--green-border); color: #86EFAC; }
-    .live-voice-overlay[data-state="speaking"] .live-state-dot { background: var(--green); }
-
-    .live-voice-center {
-      width: 100%; max-width: 480px;
-      display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center;
-      flex: 1; justify-content: center; overflow-y: auto; padding: 14px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
     }
 
-    .voice-orb-btn {
-      width: 144px; height: 144px; border-radius: 50%;
-      position: relative; display: grid; place-items: center;
-      background: radial-gradient(circle at 35% 30%, #3B82F6 0%, #1D4ED8 55%, #0F1C3F 100%);
-      border: 1px solid rgba(147, 197, 253, 0.45);
-      box-shadow: 0 0 42px rgba(37, 99, 235, 0.36);
-      transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    .lv-controls { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .lv-mute-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      transition: all 0.18s var(--ease);
     }
-    .voice-orb-btn::before {
-      content: ""; position: absolute; inset: -14px; border-radius: 50%;
-      border: 1.5px solid rgba(96, 165, 250, 0.28);
-      animation: orbRing 2.1s infinite var(--ease);
-    }
-    @keyframes orbRing { 0% { transform: scale(0.92); opacity: 0.75; } 100% { transform: scale(1.24); opacity: 0; } }
+    .lv-mute-btn:hover { background: var(--bg-hover); }
+    .lv-mute-btn.is-muted { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: #FCD34D; }
+    .lv-mute-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    .live-voice-overlay[data-state="speaking"] .voice-orb-btn {
-      background: radial-gradient(circle at 35% 30%, #34D399 0%, #16A34A 58%, #06381E 100%);
-      border-color: rgba(134, 239, 172, 0.5);
-      box-shadow: 0 0 46px rgba(34, 197, 94, 0.38);
+    .lv-hangup-btn {
+      background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      box-shadow: 0 3px 12px rgba(220, 38, 38, 0.35);
     }
-    .live-voice-overlay[data-state="processing"] .voice-orb-btn {
-      background: radial-gradient(circle at 35% 30%, #818CF8 0%, #4338CA 60%, #1E1B4B 100%);
-      box-shadow: 0 0 44px rgba(129, 140, 248, 0.36);
-    }
-    .live-voice-overlay[data-state="idle"] .voice-orb-btn::before { animation: none; opacity: 0.2; }
+    .lv-hangup-btn:hover { background: linear-gradient(180deg, #F87171 0%, #EF4444 100%); }
 
-    .wave-bars { display: flex; align-items: center; gap: 5px; height: 42px; }
-    .wave-bars span { width: 5px; height: 14px; border-radius: 999px; background: #FFFFFF; animation: waveAnim 1s infinite ease-in-out; }
-    .wave-bars span:nth-child(2) { animation-delay: 0.14s; }
-    .wave-bars span:nth-child(3) { animation-delay: 0.28s; }
-    .wave-bars span:nth-child(4) { animation-delay: 0.42s; }
-    .wave-bars span:nth-child(5) { animation-delay: 0.56s; }
-    @keyframes waveAnim { 0%, 100% { height: 12px; opacity: 0.65; } 50% { height: 38px; opacity: 1; } }
-    .live-voice-overlay[data-state="idle"] .wave-bars span { animation: none; height: 12px; opacity: 0.55; }
-
-    .live-transcript-box {
-      width: 100%; background: rgba(17, 21, 30, 0.82); border: 1px solid var(--border-subtle);
-      border-radius: 14px; padding: 13px 15px; display: flex; flex-direction: column; gap: 8px; text-align: left;
+    .btn-live-voice.is-live {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: #86EFAC;
     }
-    .live-heard-text { font-size: 13.5px; color: var(--text-primary); font-weight: 500; min-height: 20px; }
-    .live-reply-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; max-height: 135px; overflow-y: auto; }
-    .live-actions-log { width: 100%; display: flex; flex-direction: column; gap: 6px; }
 
-    .live-voice-footer { width: 100%; max-width: 480px; display: flex; align-items: center; justify-content: center; gap: 12px; }
-    .btn-end-voice {
-      background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%); color: #FFFFFF;
-      font-weight: 700; font-size: 14px; padding: 13px 26px; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(220, 38, 38, 0.35);
+    /* Real-time visual flash animation when AI updates any item */
+    .ai-flash {
+      animation: aiFlashPulse 1.45s var(--ease);
     }
-    .btn-tap-listen {
-      background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-primary);
-      font-weight: 600; font-size: 13px; padding: 12px 18px; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 6px;
+    @keyframes aiFlashPulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.72); border-color: #34D399; background-color: rgba(34, 197, 94, 0.18); }
+      45% { box-shadow: 0 0 0 6px rgba(96, 165, 250, 0.25); border-color: #60A5FA; }
+      100% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0); }
     }
 
     /* ==================== SETTINGS & MODALS ==================== */
@@ -798,6 +897,29 @@
       </button>
     </div>
   </header>
+
+  <!-- FLOATING GLOBAL LIVE VOICE BAR (DYNAMIC ISLAND — VISIBLE EN TODAS LAS PESTAÑAS) -->
+  <div class="live-voice-bar-wrap" id="liveVoiceBarWrap" aria-live="polite">
+    <div class="live-voice-island" id="liveVoiceIsland" data-state="listening" role="region" aria-label="Voz en vivo activa">
+      <button type="button" class="lv-jump-area" id="liveVoiceJumpBtn" title="Ir al chat del Agente IA">
+        <div class="lv-indicator" aria-hidden="true">
+          <div class="lv-waves"><span></span><span></span><span></span><span></span></div>
+          <div class="lv-proc-dot"></div>
+          <svg class="lv-muted-svg" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+        </div>
+        <div class="lv-text-col">
+          <div class="lv-state-line" id="liveVoiceStateText">Escuchando...</div>
+          <div class="lv-subtitle" id="liveVoiceSubtitle">Puedes navegar por toda la app mientras hablas</div>
+        </div>
+      </button>
+      <div class="lv-controls">
+        <button type="button" class="lv-mute-btn" id="liveVoiceMuteBtn" title="Silenciar o reanudar micrófono" aria-label="Silenciar micrófono">
+          <svg id="liveVoiceMuteIcon" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+        </button>
+        <button type="button" class="lv-hangup-btn" id="endLiveVoiceBtn" aria-label="Colgar voz en vivo">Colgar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MAIN WORKSPACE -->
   <main class="workspace">
@@ -1090,40 +1212,6 @@
       <span>Agente IA</span>
     </button>
   </nav>
-
-  <!-- LIVE VOICE CALL OVERLAY -->
-  <div class="live-voice-overlay" id="liveVoiceOverlay" data-state="idle" role="dialog" aria-modal="true" aria-label="Conversación por voz en vivo">
-    <div class="live-voice-top">
-      <div class="live-state-pill" id="liveVoiceStatePill">
-        <span class="live-state-dot"></span>
-        <span id="liveVoiceStateText">Escuchando...</span>
-      </div>
-      <span style="font-size:11.5px; color:var(--text-muted); font-family:var(--font-mono);">Voz en vivo</span>
-    </div>
-
-    <div class="live-voice-center">
-      <button type="button" class="voice-orb-btn" id="liveVoiceOrbBtn" aria-label="Activar o pausar escucha">
-        <div class="wave-bars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span>
-        </div>
-      </button>
-
-      <div class="live-transcript-box">
-        <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">Tú</div>
-        <div class="live-heard-text" id="liveVoiceHeard">Habla ahora...</div>
-        <div style="height:1px; background:var(--border-subtle); margin:2px 0;"></div>
-        <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--blue-steel);">Agente IA</div>
-        <div class="live-reply-text" id="liveVoiceReply">Listo para escucharte y ejecutar acciones en la app.</div>
-      </div>
-
-      <div class="live-actions-log" id="liveVoiceActionsLog"></div>
-    </div>
-
-    <div class="live-voice-footer">
-      <button type="button" class="btn-tap-listen" id="liveVoiceTapBtn">Hablar ahora</button>
-      <button type="button" class="btn-end-voice" id="endLiveVoiceBtn">Finalizar voz</button>
-    </div>
-  </div>
 
   <!-- HABIT INTERNAL SPACE MODAL -->
   <div class="modal-backdrop" id="habitSpaceModal" role="dialog" aria-modal="true" aria-labelledby="habitSpaceTitle">
@@ -1501,6 +1589,18 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
                 },
                 required: ["nombre"]
               }
+            },
+            {
+              name: "controlar_cronometro",
+              description: "Inicia, detiene/pausa, guarda o reinicia el cronómetro en vivo vinculado a un hábito específico (por ejemplo: 'Inicia el cronómetro en Inglés').",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  accion: { type: "STRING", description: "Acción a ejecutar: 'iniciar', 'detener', 'guardar' o 'reiniciar'." },
+                  habito: { type: "STRING", description: "Nombre del hábito a medir (opcional al detener/reiniciar)." }
+                },
+                required: ["accion"]
+              }
             }
           ]
         }
@@ -1566,7 +1666,18 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
         isSending: false,
 
         voice: { active: false, recognition: null, recorder: null, chunks: [] },
-        liveVoice: { active: false, status: "idle", recognition: null, silenceTimer: null, speakWatchdog: null, currentTranscript: "", lastHandled: "" }
+        liveVoice: {
+          active: false,
+          muted: false,
+          status: "off",
+          sessionToken: 0,
+          recognition: null,
+          silenceTimer: null,
+          restartTimer: null,
+          speakWatchdog: null,
+          speakPoll: null,
+          currentTranscript: ""
+        }
       };
 
       /* ==================== DOM MAP ==================== */
@@ -1684,13 +1795,12 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
         clearChatBtn: document.getElementById("clearChatBtn"),
         quickPromptBtns: document.querySelectorAll(".quick-prompt-btn"),
 
-        liveVoiceOverlay: document.getElementById("liveVoiceOverlay"),
+        liveVoiceIsland: document.getElementById("liveVoiceIsland"),
+        liveVoiceJumpBtn: document.getElementById("liveVoiceJumpBtn"),
         liveVoiceStateText: document.getElementById("liveVoiceStateText"),
-        liveVoiceOrbBtn: document.getElementById("liveVoiceOrbBtn"),
-        liveVoiceHeard: document.getElementById("liveVoiceHeard"),
-        liveVoiceReply: document.getElementById("liveVoiceReply"),
-        liveVoiceActionsLog: document.getElementById("liveVoiceActionsLog"),
-        liveVoiceTapBtn: document.getElementById("liveVoiceTapBtn"),
+        liveVoiceSubtitle: document.getElementById("liveVoiceSubtitle"),
+        liveVoiceMuteBtn: document.getElementById("liveVoiceMuteBtn"),
+        liveVoiceMuteIcon: document.getElementById("liveVoiceMuteIcon"),
         endLiveVoiceBtn: document.getElementById("endLiveVoiceBtn"),
 
         settingsModal: document.getElementById("settingsModal"),
@@ -2520,6 +2630,7 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
           const secWeek = getHabitSecondsWeek(habit);
           const row = document.createElement("div");
           row.className = "habit-row" + (done ? " done" : "");
+          row.dataset.habitId = habit.id;
           row.innerHTML = `
             <button type="button" class="habit-check-btn" aria-label="Marcar ${escapeHtml(habit.title)}">
               <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -2557,6 +2668,7 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
 
           const tile = document.createElement("div");
           tile.className = "habit-tile" + (done ? " done-today" : "");
+          tile.dataset.habitId = habit.id;
           tile.innerHTML = `
             <div class="habit-tile-top">
               <div class="habit-tile-icon">${getIconSvg(habit.icon)}</div>
@@ -2810,6 +2922,7 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "day-pill" + (state.selectedDayKey === d.key ? " active" : "") + (d.key === todayKey ? " is-today" : "");
+          btn.dataset.day = d.key;
           btn.innerHTML = `<span class="day-pill-name">${d.short}</span><span class="day-pill-stat">${done}/${items.length}</span>`;
           btn.addEventListener("click", () => { state.selectedDayKey = d.key; renderDaysStrip(); renderWeekDayView(); });
           el.daysStrip.appendChild(btn);
@@ -2846,6 +2959,7 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
           const daySecs = mh ? getHabitSecondsForDay(mh, dayMeta.key) : 0;
           const row = document.createElement("div");
           row.className = "task-item" + (itemObj.completed ? " completed" : "");
+          row.dataset.itemId = itemObj.id;
           row.innerHTML = `
             <button type="button" class="task-check" aria-label="Marcar tarea">
               <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -3114,6 +3228,41 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
         return null;
       }
 
+      function flashDomNode(node) {
+        if (!node) return;
+        node.classList.remove("ai-flash");
+        void node.offsetWidth;
+        node.classList.add("ai-flash");
+        setTimeout(() => node.classList.remove("ai-flash"), 1500);
+      }
+
+      function applyAiFlash({ habitId, itemId, dayKey, journalField, stopwatch, toastText } = {}) {
+        requestAnimationFrame(() => {
+          if (habitId) {
+            document.querySelectorAll(`[data-habit-id="${CSS.escape(habitId)}"]`).forEach(flashDomNode);
+            if (state.activeHabitSpaceId === habitId) {
+              flashDomNode(el.habitSpaceDayText);
+              const idx = DAYS.findIndex((d) => d.key === (dayKey || state.habitSpaceDayKey));
+              if (idx >= 0 && el.habitSpaceOverview.children[idx]) flashDomNode(el.habitSpaceOverview.children[idx]);
+            }
+          }
+          if (itemId) {
+            document.querySelectorAll(`[data-item-id="${CSS.escape(itemId)}"]`).forEach(flashDomNode);
+          }
+          if (dayKey) {
+            document.querySelectorAll(`.day-pill[data-day="${CSS.escape(dayKey)}"]`).forEach(flashDomNode);
+          }
+          if (journalField === "positive") flashDomNode(el.journalPositive);
+          if (journalField === "negative") flashDomNode(el.journalNegative);
+          if (journalField === "improve") flashDomNode(el.journalImprove);
+          if (stopwatch) {
+            flashDomNode(el.stopwatchCard);
+            flashDomNode(el.liveTimerPill);
+          }
+        });
+        if (toastText) showToast(toastText);
+      }
+
       function executeAgentTool(name, rawArgs) {
         const args = rawArgs && typeof rawArgs === "object" ? rawArgs : {};
 
@@ -3127,8 +3276,10 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           const content = String(args.nuevo_contenido || "").trim();
           if (!habit.schedule) habit.schedule = emptySchedule();
           habit.schedule[dayKey] = content;
+          if (state.activeHabitSpaceId === habit.id) state.habitSpaceDayKey = dayKey;
           persistAll();
           renderEverything();
+          applyAiFlash({ habitId: habit.id, dayKey, toastText: `Actualizado: ${habit.title} (${dayLabel})` });
           return {
             ok: true,
             tool: name,
@@ -3147,22 +3298,24 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           const effort = normalizeEffort(args.esfuerzo);
           const dayItems = state.currentWeek.days[dayKey].items;
           const mh = findHabitByQuery(title);
-          const exists = dayItems.find((i) => normalizeText(i.title) === normalizeText(title));
-          if (!exists) {
-            dayItems.push({
+          let targetItem = dayItems.find((i) => normalizeText(i.title) === normalizeText(title));
+          if (!targetItem) {
+            targetItem = {
               id: uid("wi"),
               habitId: mh ? mh.id : null,
               title,
               effort,
               recurrent: false,
               completed: false
-            });
+            };
+            dayItems.push(targetItem);
           } else {
-            exists.effort = effort;
+            targetItem.effort = effort;
           }
           state.selectedDayKey = dayKey;
           persistAll();
           renderEverything();
+          applyAiFlash({ itemId: targetItem.id, dayKey, toastText: `Agregado el ${dayLabel}: ${title}` });
           return {
             ok: true,
             tool: name,
@@ -3180,6 +3333,7 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           const habit = findHabitByQuery(query);
           let updatedSomething = false;
           let labelDone = query;
+          let flashedItemId = null;
 
           if (habit && isToday) {
             if (!Array.isArray(habit.completedDates)) habit.completedDates = [];
@@ -3199,11 +3353,14 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
             taskMatch.completed = true;
             recordDailyActivityForStreak();
             labelDone = taskMatch.title;
+            flashedItemId = taskMatch.id;
             updatedSomething = true;
           } else if (habit && !isToday) {
-            dayItems.push({ id: uid("wi"), habitId: habit.id, title: habit.title, effort: habit.effort, recurrent: false, completed: true });
+            const added = { id: uid("wi"), habitId: habit.id, title: habit.title, effort: habit.effort, recurrent: false, completed: true };
+            dayItems.push(added);
             recordDailyActivityForStreak();
             labelDone = habit.title;
+            flashedItemId = added.id;
             updatedSomething = true;
           }
 
@@ -3213,6 +3370,7 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           hapticPulse();
           persistAll();
           renderEverything();
+          applyAiFlash({ habitId: habit ? habit.id : null, itemId: flashedItemId, dayKey, toastText: `Completado: ${labelDone}` });
           return {
             ok: true,
             tool: name,
@@ -3239,6 +3397,7 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
             seconds: secs,
             source: "agent"
           });
+          applyAiFlash({ habitId: habit ? habit.id : null, stopwatch: true, toastText: `+${formatDuration(secs)} en ${habitTitle}` });
           return {
             ok: true,
             tool: name,
@@ -3263,6 +3422,7 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           state.selectedDayKey = dayKey;
           persistAll();
           renderEverything();
+          applyAiFlash({ dayKey, journalField: field, toastText: `Bitácora (${fieldLabel}) guardada` });
           return {
             ok: true,
             tool: name,
@@ -3277,6 +3437,7 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           const effort = normalizeEffort(args.esfuerzo);
           const existing = state.habits.find((h) => normalizeText(h.title) === normalizeText(title));
           if (existing) {
+            applyAiFlash({ habitId: existing.id });
             return { ok: true, tool: name, title: `Hábito ya existe · ${existing.title}`, detail: `Esfuerzo ${existing.effort}` };
           }
           const newHabit = {
@@ -3293,12 +3454,50 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           state.habits.push(newHabit);
           persistAll();
           renderEverything();
+          applyAiFlash({ habitId: newHabit.id, toastText: `Hábito creado: ${title}` });
           return {
             ok: true,
             tool: name,
             title: `Hábito creado · ${title}`,
             detail: `Esfuerzo ${effort}`
           };
+        }
+
+        if (name === "controlar_cronometro") {
+          const act = normalizeText(args.accion || "iniciar");
+          const habit = args.habito ? findHabitByQuery(args.habito) : null;
+          if (habit) {
+            state.stopwatch.targetHabitId = habit.id;
+            el.stopwatchHabitSelect.value = habit.id;
+            persistStopwatch();
+          }
+          const activeHabit = state.habits.find((h) => h.id === state.stopwatch.targetHabitId);
+          const label = activeHabit ? activeHabit.title : "Bloque general";
+
+          if (/inicia|empiez|arranc|play|start|reanud/.test(act)) {
+            if (!state.stopwatch.running) toggleStopwatch();
+            else renderStopwatchUI();
+            applyAiFlash({ habitId: activeHabit ? activeHabit.id : null, stopwatch: true, toastText: `Cronómetro en marcha: ${label}` });
+            return { ok: true, tool: name, title: `Cronómetro iniciado · ${label}`, detail: "Contando en vivo" };
+          }
+          if (/deten|paus|parar|stop/.test(act)) {
+            if (state.stopwatch.running) toggleStopwatch();
+            applyAiFlash({ stopwatch: true, toastText: `Cronómetro en pausa: ${label}` });
+            return { ok: true, tool: name, title: `Cronómetro en pausa · ${label}`, detail: formatStopwatchHMS(getStopwatchElapsedMs()) };
+          }
+          if (/guard|salv/.test(act)) {
+            const elapsed = Math.floor(getStopwatchElapsedMs() / 1000);
+            if (elapsed <= 0) return { ok: false, tool: name, title: "Cronómetro en cero", detail: "No hay tiempo acumulado para guardar." };
+            saveStopwatchTime();
+            applyAiFlash({ habitId: activeHabit ? activeHabit.id : null, stopwatch: true });
+            return { ok: true, tool: name, title: `Tiempo guardado · ${label}`, detail: formatDuration(elapsed) };
+          }
+          if (/reinic|cero|reset/.test(act)) {
+            resetStopwatch();
+            applyAiFlash({ stopwatch: true, toastText: "Cronómetro reiniciado" });
+            return { ok: true, tool: name, title: "Cronómetro reiniciado", detail: "00:00:00" };
+          }
+          return { ok: false, tool: name, title: "Acción no reconocida", detail: act };
         }
 
         return { ok: false, tool: name, title: "Acción desconocida", detail: name };
@@ -3719,15 +3918,40 @@ WEEK_SCHEDULE_JSON-->`;
         }
       }
 
-      /* ==================== LIVE BIDIRECTIONAL VOICE CALL MODE ==================== */
-      function setLiveVoiceState(nextState, labelText) {
+      /* ==================== GLOBAL FLOATING LIVE VOICE ENGINE (DYNAMIC ISLAND + iOS SAFARI ANTI-FREEZE) ==================== */
+      const MIC_ON_SVG = `<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>`;
+      const MIC_OFF_SVG = `<line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>`;
+
+      function clearLiveVoiceTimers() {
+        clearTimeout(state.liveVoice.silenceTimer);
+        clearTimeout(state.liveVoice.restartTimer);
+        clearTimeout(state.liveVoice.speakWatchdog);
+        clearInterval(state.liveVoice.speakPoll);
+        state.liveVoice.silenceTimer = null;
+        state.liveVoice.restartTimer = null;
+        state.liveVoice.speakWatchdog = null;
+        state.liveVoice.speakPoll = null;
+      }
+
+      function setLiveVoiceState(nextState, labelText, subtitleText) {
         state.liveVoice.status = nextState;
-        el.liveVoiceOverlay.dataset.state = nextState;
+        el.liveVoiceIsland.dataset.state = nextState;
         el.liveVoiceStateText.textContent = labelText || (
           nextState === "listening" ? "Escuchando..." :
-          nextState === "processing" ? "Procesando acción..." :
-          nextState === "speaking" ? "Hablando..." : "Toca para hablar"
+          nextState === "processing" ? "Procesando..." :
+          nextState === "speaking" ? "Hablando..." :
+          nextState === "muted" ? "Micrófono silenciado" : "En espera"
         );
+        if (typeof subtitleText === "string") {
+          el.liveVoiceSubtitle.textContent = subtitleText;
+        }
+        el.liveVoiceMuteBtn.classList.toggle("is-muted", state.liveVoice.muted);
+        el.liveVoiceMuteBtn.setAttribute("aria-label", state.liveVoice.muted ? "Reanudar micrófono" : "Silenciar micrófono");
+        el.liveVoiceMuteIcon.innerHTML = state.liveVoice.muted ? MIC_OFF_SVG : MIC_ON_SVG;
+
+        el.openLiveVoiceBtn.classList.toggle("is-live", state.liveVoice.active);
+        const liveBtnSpan = el.openLiveVoiceBtn.querySelector("span");
+        if (liveBtnSpan) liveBtnSpan.textContent = state.liveVoice.active ? "En vivo" : "Hablar en vivo";
       }
 
       function stripMarkdownForSpeech(text) {
@@ -3753,31 +3977,51 @@ WEEK_SCHEDULE_JSON-->`;
         );
       }
 
-      function renderLiveVoiceActions(actions) {
-        el.liveVoiceActionsLog.innerHTML = "";
-        (actions || []).forEach((act) => {
-          const card = document.createElement("div");
-          card.className = "action-confirm-card" + (act.ok ? "" : " error");
-          card.innerHTML = `
-            <span class="action-confirm-icon">${act.ok ? "✓" : "!"}</span>
-            <div>
-              <span class="action-confirm-title">${escapeHtml(act.title)}</span>
-              <span class="action-confirm-detail">${escapeHtml(act.detail)}</span>
-            </div>
-          `;
-          el.liveVoiceActionsLog.appendChild(card);
-        });
+      function stopLiveRecognition() {
+        clearTimeout(state.liveVoice.silenceTimer);
+        clearTimeout(state.liveVoice.restartTimer);
+        state.liveVoice.silenceTimer = null;
+        state.liveVoice.restartTimer = null;
+        if (state.liveVoice.recognition) {
+          const r = state.liveVoice.recognition;
+          state.liveVoice.recognition = null;
+          r.onstart = null;
+          r.onresult = null;
+          r.onerror = null;
+          r.onend = null;
+          try { r.abort(); } catch { try { r.stop(); } catch {} }
+        }
       }
 
-      function speakLiveReply(text, onDone) {
-        if (!state.liveVoice.active) return;
+      function scheduleLiveListenRestart(token, delayMs = 420) {
+        clearTimeout(state.liveVoice.restartTimer);
+        state.liveVoice.restartTimer = setTimeout(() => {
+          if (
+            state.liveVoice.active &&
+            !state.liveVoice.muted &&
+            state.liveVoice.sessionToken === token &&
+            state.liveVoice.status !== "processing" &&
+            state.liveVoice.status !== "speaking"
+          ) {
+            startLiveListeningCycle(token);
+          }
+        }, delayMs);
+      }
+
+      function speakLiveReply(text, token, onDone) {
+        if (!state.liveVoice.active || state.liveVoice.sessionToken !== token) return;
+        // Explicitly abort recognition BEFORE speaking so iOS Safari never listens to itself or deadlocks
+        stopLiveRecognition();
+        clearTimeout(state.liveVoice.speakWatchdog);
+        clearInterval(state.liveVoice.speakPoll);
+
         const clean = stripMarkdownForSpeech(text);
         if (!clean || !("speechSynthesis" in window)) {
           if (onDone) onDone();
           return;
         }
         try { window.speechSynthesis.cancel(); } catch {}
-        setLiveVoiceState("speaking", "Hablando...");
+        setLiveVoiceState("speaking", "Hablando...", clean);
 
         const utt = new SpeechSynthesisUtterance(clean);
         utt.lang = "es-ES";
@@ -3786,18 +4030,31 @@ WEEK_SCHEDULE_JSON-->`;
         if (voice) utt.voice = voice;
 
         let finished = false;
+        let sawSpeaking = false;
         const finish = () => {
           if (finished) return;
           finished = true;
           clearTimeout(state.liveVoice.speakWatchdog);
-          if (state.liveVoice.active && onDone) onDone();
+          clearInterval(state.liveVoice.speakPoll);
+          state.liveVoice.speakWatchdog = null;
+          state.liveVoice.speakPoll = null;
+          if (state.liveVoice.active && state.liveVoice.sessionToken === token && onDone) onDone();
         };
 
+        utt.onstart = () => { sawSpeaking = true; };
         utt.onend = finish;
         utt.onerror = finish;
-        // iOS Safari safety watchdog in case onend never fires
-        const maxWaitMs = Math.min(30000, Math.max(5000, clean.length * 95));
+
+        // Dual iOS Safari safeguard: watchdog timer + periodic speaking/paused check
+        const maxWaitMs = Math.min(28000, Math.max(4500, clean.length * 90));
         state.liveVoice.speakWatchdog = setTimeout(finish, maxWaitMs);
+        state.liveVoice.speakPoll = setInterval(() => {
+          if (!state.liveVoice.active || state.liveVoice.sessionToken !== token) { finish(); return; }
+          try {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            if (sawSpeaking && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) finish();
+          } catch {}
+        }, 400);
 
         try {
           window.speechSynthesis.speak(utt);
@@ -3806,49 +4063,42 @@ WEEK_SCHEDULE_JSON-->`;
         }
       }
 
-      function stopLiveRecognition() {
-        clearTimeout(state.liveVoice.silenceTimer);
-        if (state.liveVoice.recognition) {
-          const r = state.liveVoice.recognition;
-          state.liveVoice.recognition = null;
-          r.onresult = null;
-          r.onerror = null;
-          r.onend = null;
-          try { r.stop(); } catch {}
-        }
-      }
-
-      async function handleLiveUtterance(spokenText) {
+      async function handleLiveUtterance(spokenText, token) {
         const clean = String(spokenText || "").trim();
-        if (!clean || !state.liveVoice.active) return;
+        if (!clean || !state.liveVoice.active || state.liveVoice.sessionToken !== token) return;
+
+        // Explicitly halt microphone before processing & speaking
         stopLiveRecognition();
-        el.liveVoiceHeard.textContent = clean;
-        setLiveVoiceState("processing", "Procesando acción...");
+        setLiveVoiceState("processing", "Procesando...", `«${clean}»`);
 
         const msgObj = await sendChatMessage(clean, null, { isLiveVoice: true });
-        if (!state.liveVoice.active) return;
+        if (!state.liveVoice.active || state.liveVoice.sessionToken !== token) return;
 
         const replyText = msgObj?.text || "Listo.";
-        el.liveVoiceReply.textContent = stripMarkdownForSpeech(replyText);
-        renderLiveVoiceActions(msgObj?.executedActions || []);
+        const actionSummary = (msgObj?.executedActions || []).filter((a) => a.ok).map((a) => a.title).join(" · ");
+        if (actionSummary) {
+          el.liveVoiceSubtitle.textContent = `✓ ${actionSummary}`;
+        }
 
-        speakLiveReply(replyText, () => {
-          if (!state.liveVoice.active) return;
-          setTimeout(() => {
-            if (state.liveVoice.active) startLiveListeningCycle();
-          }, 260);
+        speakLiveReply(replyText, token, () => {
+          if (!state.liveVoice.active || state.liveVoice.sessionToken !== token) return;
+          if (state.liveVoice.muted) {
+            setLiveVoiceState("muted", "Micrófono silenciado");
+            return;
+          }
+          setLiveVoiceState("listening", "Escuchando...");
+          scheduleLiveListenRestart(token, 320);
         });
       }
 
-      function startLiveListeningCycle() {
-        if (!state.liveVoice.active) return;
+      function startLiveListeningCycle(token = state.liveVoice.sessionToken) {
+        if (!state.liveVoice.active || state.liveVoice.muted || state.liveVoice.sessionToken !== token) return;
         stopLiveRecognition();
         try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {}
 
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) {
-          setLiveVoiceState("idle", "Navegador sin reconocimiento continuo");
-          el.liveVoiceReply.textContent = "Este navegador no soporta reconocimiento continuo. Usa el micrófono del chat.";
+          setLiveVoiceState("muted", "Voz no soportada", "Usa el micrófono del chat o Safari en iPhone");
           return;
         }
 
@@ -3862,21 +4112,20 @@ WEEK_SCHEDULE_JSON-->`;
           let dispatched = false;
 
           const submitCaptured = () => {
-            if (dispatched || !state.liveVoice.active) return;
+            if (dispatched || !state.liveVoice.active || state.liveVoice.sessionToken !== token) return;
             const txt = state.liveVoice.currentTranscript.trim();
             if (!txt) return;
             dispatched = true;
-            handleLiveUtterance(txt);
+            handleLiveUtterance(txt, token);
           };
 
           rec.onstart = () => {
-            if (!state.liveVoice.active) return;
+            if (!state.liveVoice.active || state.liveVoice.sessionToken !== token || state.liveVoice.muted) return;
             setLiveVoiceState("listening", "Escuchando...");
-            el.liveVoiceHeard.textContent = "Te escucho...";
           };
 
           rec.onresult = (event) => {
-            if (!state.liveVoice.active) return;
+            if (!state.liveVoice.active || state.liveVoice.sessionToken !== token || state.liveVoice.muted) return;
             let combined = "";
             let isFinal = false;
             for (let i = 0; i < event.results.length; i++) {
@@ -3884,58 +4133,87 @@ WEEK_SCHEDULE_JSON-->`;
               if (event.results[i].isFinal) isFinal = true;
             }
             state.liveVoice.currentTranscript = combined.trim();
-            el.liveVoiceHeard.textContent = state.liveVoice.currentTranscript || "Te escucho...";
+            if (state.liveVoice.currentTranscript) {
+              el.liveVoiceSubtitle.textContent = `«${state.liveVoice.currentTranscript}»`;
+            }
 
             clearTimeout(state.liveVoice.silenceTimer);
             if (isFinal && state.liveVoice.currentTranscript) {
               submitCaptured();
             } else if (state.liveVoice.currentTranscript) {
-              state.liveVoice.silenceTimer = setTimeout(submitCaptured, 1500);
+              state.liveVoice.silenceTimer = setTimeout(submitCaptured, 1400);
             }
           };
 
           rec.onerror = (ev) => {
-            if (!state.liveVoice.active) return;
+            if (!state.liveVoice.active || state.liveVoice.sessionToken !== token) return;
             const err = ev && ev.error ? ev.error : "";
             if (err === "not-allowed" || err === "service-not-allowed") {
-              setLiveVoiceState("idle", "Permiso de micrófono requerido");
+              state.liveVoice.muted = true;
+              stopLiveRecognition();
+              setLiveVoiceState("muted", "Permiso requerido", "Activa el micrófono en Safari y toca el icono");
               showToast("Activa el permiso de micrófono en Safari");
               return;
             }
             if (state.liveVoice.currentTranscript && !dispatched) {
               submitCaptured();
-            } else {
-              setLiveVoiceState("idle", "Toca «Hablar ahora»");
+              return;
+            }
+            // Recover automatically on Safari silence/aborted/network cuts while bar is active
+            if (!state.liveVoice.muted && state.liveVoice.status === "listening") {
+              scheduleLiveListenRestart(token, 550);
             }
           };
 
           rec.onend = () => {
-            if (!state.liveVoice.active) return;
+            if (!state.liveVoice.active || state.liveVoice.sessionToken !== token) return;
             if (state.liveVoice.currentTranscript && !dispatched) {
               submitCaptured();
-            } else if (!dispatched && state.liveVoice.status === "listening") {
-              // Auto-restart listening gently on silence timeout
-              setTimeout(() => {
-                if (state.liveVoice.active && state.liveVoice.status === "listening") startLiveListeningCycle();
-              }, 350);
+            } else if (!dispatched && !state.liveVoice.muted && state.liveVoice.status === "listening") {
+              // Seamless auto-resume after Safari silence timeout
+              scheduleLiveListenRestart(token, 380);
             }
           };
 
+          setLiveVoiceState("listening", "Escuchando...");
           rec.start();
         } catch {
-          setLiveVoiceState("idle", "Toca «Hablar ahora»");
+          if (state.liveVoice.active && !state.liveVoice.muted && state.liveVoice.sessionToken === token) {
+            scheduleLiveListenRestart(token, 650);
+          }
+        }
+      }
+
+      function toggleLiveVoiceMute() {
+        if (!state.liveVoice.active) return;
+        state.liveVoice.muted = !state.liveVoice.muted;
+        const token = ++state.liveVoice.sessionToken;
+        if (state.liveVoice.muted) {
+          clearLiveVoiceTimers();
+          stopLiveRecognition();
+          try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {}
+          setLiveVoiceState("muted", "Micrófono silenciado", "Toca el micrófono para reanudar");
+        } else {
+          setLiveVoiceState("listening", "Escuchando...", "Escucha reanudada");
+          startLiveListeningCycle(token);
         }
       }
 
       function startLiveVoiceMode() {
+        if (state.liveVoice.active) {
+          if (state.liveVoice.muted) toggleLiveVoiceMute();
+          return;
+        }
         stopVoiceCapture();
+        clearLiveVoiceTimers();
         state.liveVoice.active = true;
-        el.liveVoiceOverlay.classList.add("open");
-        el.liveVoiceActionsLog.innerHTML = "";
-        el.liveVoiceHeard.textContent = "Habla ahora...";
-        el.liveVoiceReply.textContent = "Listo para escucharte y ejecutar acciones en tu app.";
+        state.liveVoice.muted = false;
+        const token = ++state.liveVoice.sessionToken;
 
-        // Unlock speechSynthesis in iOS Safari on user gesture
+        document.body.classList.add("live-voice-active");
+        setLiveVoiceState("listening", "Escuchando...", "Navega libremente mientras hablas");
+
+        // Unlock speechSynthesis in iOS Safari on the user's tap gesture
         if ("speechSynthesis" in window) {
           try {
             window.speechSynthesis.getVoices();
@@ -3945,16 +4223,18 @@ WEEK_SCHEDULE_JSON-->`;
           } catch {}
         }
 
-        startLiveListeningCycle();
+        startLiveListeningCycle(token);
       }
 
       function endLiveVoiceMode() {
         state.liveVoice.active = false;
+        state.liveVoice.muted = false;
+        state.liveVoice.sessionToken++;
+        clearLiveVoiceTimers();
         stopLiveRecognition();
-        clearTimeout(state.liveVoice.speakWatchdog);
         try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {}
-        el.liveVoiceOverlay.classList.remove("open");
-        setLiveVoiceState("idle", "Finalizado");
+        document.body.classList.remove("live-voice-active");
+        setLiveVoiceState("off", "Finalizado", "");
       }
 
       /* ==================== MARKDOWN & CHAT RENDER ==================== */
@@ -4378,8 +4658,11 @@ WEEK_SCHEDULE_JSON-->`;
         el.stopVoiceBtn.addEventListener("click", stopVoiceCapture);
         el.openLiveVoiceBtn.addEventListener("click", startLiveVoiceMode);
         el.endLiveVoiceBtn.addEventListener("click", endLiveVoiceMode);
-        el.liveVoiceTapBtn.addEventListener("click", () => { if (state.liveVoice.active) startLiveListeningCycle(); });
-        el.liveVoiceOrbBtn.addEventListener("click", () => { if (state.liveVoice.active) startLiveListeningCycle(); });
+        el.liveVoiceMuteBtn.addEventListener("click", toggleLiveVoiceMute);
+        el.liveVoiceJumpBtn.addEventListener("click", () => {
+          if (window.innerWidth <= 1039) switchMobileTab("chat");
+          el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+        });
         el.quickPromptBtns.forEach((btn) => btn.addEventListener("click", () => sendChatMessage(btn.dataset.prompt || "")));
         el.clearChatBtn.addEventListener("click", () => { state.chatHistory = [buildWelcomeMessage()]; saveChat(); renderChat(); showToast("Chat reiniciado"); });
 
@@ -4425,11 +4708,17 @@ WEEK_SCHEDULE_JSON-->`;
 
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape") {
-            if (state.liveVoice.active) endLiveVoiceMode();
             closeLightbox(); closeHabitModal(); closeHabitSpaceModal(); closeSettingsModal(); closeResetModal(); closeCloseWeekModal();
           }
         });
-        document.addEventListener("visibilitychange", () => { if (!document.hidden) renderStopwatchUI(); });
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) {
+            renderStopwatchUI();
+            if (state.liveVoice.active && !state.liveVoice.muted && state.liveVoice.status === "listening" && !state.liveVoice.recognition) {
+              scheduleLiveListenRestart(state.liveVoice.sessionToken, 350);
+            }
+          }
+        });
       }
 
       /* ==================== BOOT ==================== */
@@ -4452,7 +4741,7 @@ WEEK_SCHEDULE_JSON-->`;
       }
 
       // Expose clean internal hook for automated verification (non-intrusive)
-      window.__cmDebug = { executeAgentTool, getState: () => state, parseAgentResponse, GEMINI_TOOLS };
+      window.__cmDebug = { executeAgentTool, handleLiveUtterance, getState: () => state, parseAgentResponse, GEMINI_TOOLS };
 
       initApp();
     })();
