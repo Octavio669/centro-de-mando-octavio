@@ -1534,7 +1534,8 @@
         </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-primary" id="habitSpaceStartStopwatchBtn">⏱ Medir tiempo en Cronómetro</button>
+          <button type="button" class="btn-primary" id="habitSpaceStartStopwatchBtn">⏱ Cronómetro</button>
+          <button type="button" class="btn-subtle" id="habitSpaceManualTimeBtn">+ Sumar tiempo</button>
           <button type="button" class="btn-subtle" id="habitSpaceAskAIBtn">Consultar al Agente IA</button>
         </div>
 
@@ -1928,6 +1929,7 @@
         habitSpaceTimeWeek: document.getElementById("habitSpaceTimeWeek"),
         habitSpaceImgCount: document.getElementById("habitSpaceImgCount"),
         habitSpaceStartStopwatchBtn: document.getElementById("habitSpaceStartStopwatchBtn"),
+        habitSpaceManualTimeBtn: document.getElementById("habitSpaceManualTimeBtn"),
         habitSpaceAskAIBtn: document.getElementById("habitSpaceAskAIBtn"),
         habitSpaceSaveTag: document.getElementById("habitSpaceSaveTag"),
         habitSpaceNotesInput: document.getElementById("habitSpaceNotesInput"),
@@ -2440,9 +2442,16 @@
       }
 
       function saveChat() {
-        // Keep chat lightweight in localStorage (strip base64 previews beyond last 8 image turns if large)
         const trimmed = state.chatHistory.slice(-36);
-        safeWriteLS(STORAGE.CHAT, trimmed);
+        let keptImgTurns = 0;
+        const safeList = [...trimmed].reverse().map((m) => {
+          if (Array.isArray(m.images) && m.images.length) {
+            keptImgTurns++;
+            if (keptImgTurns > 3) return { ...m, images: [] };
+          }
+          return m;
+        }).reverse();
+        safeWriteLS(STORAGE.CHAT, safeList);
       }
 
       /* ==================== TIME CALCULATIONS ==================== */
@@ -3320,11 +3329,13 @@
           });
 
           if (matchedHabit) {
-            row.querySelector(".task-title").addEventListener("click", () => openHabitSpaceModal(matchedHabit.id));
-            row.querySelector(".open-btn").addEventListener("click", () => openHabitSpaceModal(matchedHabit.id));
+            row.querySelector(".task-main").style.cursor = "pointer";
+            row.querySelector(".task-main").addEventListener("click", () => openHabitSpaceModal(matchedHabit.id));
+            row.querySelector(".open-btn").addEventListener("click", (e) => { e.stopPropagation(); openHabitSpaceModal(matchedHabit.id); });
           }
 
-          row.querySelector(".badge-conn").addEventListener("click", () => {
+          row.querySelector(".badge-conn").addEventListener("click", (e) => {
+            e.stopPropagation();
             itemObj.connection = itemObj.connection === "Online" ? "Offline" : "Online";
             persistAll(); renderWeekDayView();
           });
@@ -4322,6 +4333,16 @@ Reglas: "effort" solo "Alto", "Medio" o "Bajo"; "connection" solo "Online" o "Of
         el.habitSpaceStartStopwatchBtn.addEventListener("click", () => {
           if (state.activeHabitSpaceId) selectHabitInStopwatch(state.activeHabitSpaceId, true);
         });
+        el.habitSpaceManualTimeBtn.addEventListener("click", () => {
+          if (!state.activeHabitSpaceId) return;
+          const dayKey = state.habitSpaceDayKey || getTodayDayKey();
+          selectHabitInStopwatch(state.activeHabitSpaceId, true);
+          populateManualDaySelect();
+          el.manualDaySelect.value = dayKey;
+          el.manualTimePanel.classList.add("open");
+          el.toggleManualTimeBtn.classList.add("active-toggle");
+          setTimeout(() => el.manualMinutesInput.focus(), 100);
+        });
         el.habitSpaceAskAIBtn.addEventListener("click", () => {
           const h = state.habits.find((x) => x.id === state.activeHabitSpaceId);
           if (!h) return;
@@ -4476,7 +4497,17 @@ Reglas: "effort" solo "Alto", "Medio" o "Bajo"; "connection" solo "Online" o "Of
 
       function registerOfflineWorker() {
         if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
-          navigator.serviceWorker.register("/sw.js").catch(() => {});
+          const hadController = Boolean(navigator.serviceWorker.controller);
+          let refreshed = false;
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (hadController && !refreshed) {
+              refreshed = true;
+              window.location.reload();
+            }
+          });
+          navigator.serviceWorker.register("/sw.js").then((reg) => {
+            reg.update().catch(() => {});
+          }).catch(() => {});
         }
       }
 
