@@ -1,23 +1,17 @@
 # Centro de Mando — Octavio
 
-Aplicación web operativa personal en un solo archivo autocontenido (cero dependencias externas, 100% funcional incluso offline durante cortes eléctricos).
+Aplicación web operativa personal PWA (100% autocontenida, sin dependencias externas, lista para iPhone y modo offline durante cortes eléctricos).
 
-## Características
+## Características principales
 
-- **Diseño Carbono Mate + Azul Acero / Marino** (`#0B0D11`, `#11141B`, `#1D4ED8`, `#60A5FA`), responsivo en 2 columnas en escritorio y navegación inferior en móvil (*Mi Día* / *Agente IA*).
-- **Barra de estadísticas rápidas:** racha diaria, porcentaje de avance, tareas Offline pendientes y minutos de enfoque acumulados hoy.
-- **Modo Corte de Luz:** filtra automáticamente las tareas Offline, oculta las Online y reorganiza la prioridad visualmente.
-- **Hábitos Fijos del Día editables:** permite cargar hábitos en 1 clic y crear, editar o eliminar hábitos directamente desde la interfaz (guardado en `localStorage`).
-- **Temporizador de Enfoque (Pomodoro):** bloques de `15m · VPN`, `25m` y `50m` con alerta sonora suave generada con Web Audio API.
-- **Agente Director de Operaciones (IA):** conectado a **Google Gemini (`gemini-3.5-flash-lite` por defecto)** con contexto operativo en vivo y botones `+ Pasar tareas al panel` y `Copiar`.
+- **Diseño Carbono Mate + Azul Acero / Marino** (`#0B0D11`, `#11141B`, `#1D4ED8`, `#60A5FA`), responsivo para escritorio y iPhone en modo PWA con barra inferior de 3 pestañas (*Mi Día*, *Semana*, *Agente IA*).
+- **Memoria Persistente Total (`localStorage` + `IndexedDB`) + Respaldo JSON:** guarda hábitos, tareas, tiempos de enfoque, bitácoras de los 7 días e historial de semanas archivadas de forma permanente, con exportación/importación JSON desde Configuración (`⚙`).
+- **Hábitos por Categoría, Esfuerzo y Contador:** categorías obligatorias (**Dinero**, **Mentalidad**, **Físico**), nivel de esfuerzo (**Alto**, **Medio**, **Bajo**), etiqueta `Online / Offline`, contador diario con barra de progreso por categoría y marcado táctil con vibración/animación.
+- **Calendario Semanal (Lunes a Domingo) + Checklist y Temporizador:** programa bloques por día, márcalos como hechos o pendientes y registra el tiempo exacto invertido en cada actividad con el Temporizador de Enfoque.
+- **Bitácora de Revisión Diaria (7 días):** tres campos con autoguardado por día (*Cosas positivas*, *Cosas que hice mal*, *Cosas que puedo mejorar*).
+- **Balance Semanal Automático e Historial de Semanas:** resumen de lo que sí hiciste vs. lo que no hiciste, cumplimiento por categoría, desglose de tiempo por actividad, consolidado de bitácoras, botón para **enviar el balance directo al Agente IA** y botón **Cerrar y reiniciar semana** con archivado permanente.
+- **Agente Director de Operaciones (IA):** conectado a **Google Gemini (`gemini-3.5-flash-lite` por defecto)** con visibilidad en vivo de tu panel diario y semanal.
 
-## Conectar a Cloudflare Workers (Automático desde GitHub)
+## Despliegue automático en Cloudflare Workers
 
-1. Entra a [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Workers** → **Import a repository**.
-2. Selecciona el repositorio **`centro-de-mando-octavio`**.
-3. Cloudflare detectará automáticamente [`wrangler.jsonc`](./wrangler.jsonc):
-   - **Build command:** *(déjalo vacío)*
-   - **Deploy command:** `npx wrangler deploy` *(predeterminado)*
-4. Pulsa **Deploy**. Cada `git push` a `main` actualizará tu web automáticamente en segundos.
-
-> **Si usas Cloudflare Pages:** selecciona este repositorio, deja **Build command** vacío y coloca **`public`** en **Build output directory**.
+Conectado directamente a GitHub mediante [`wrangler.jsonc`](./wrangler.jsonc): cada `git push` a `main` actualiza automáticamente los archivos en `public/`.

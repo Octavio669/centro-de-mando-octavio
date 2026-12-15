@@ -1,4 +1,4 @@
-const CACHE_NAME = "cm-octavio-cache-v1";
+const CACHE_NAME = "cm-octavio-cache-v2";
 const PRECACHE_URLS = ["/", "/index.html", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
