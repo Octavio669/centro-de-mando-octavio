@@ -1,4 +1,4 @@
-const CACHE_NAME = "cm-octavio-cache-v7";
+const CACHE_NAME = "cm-octavio-cache-v8";
 const PRECACHE_URLS = ["/", "/index.html", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -35,5 +35,63 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() => caches.match(req).then((cached) => cached || caches.match("/index.html")))
+  );
+});
+
+/* ==================== WEB PUSH NOTIFICATIONS (iOS PWA & DESKTOP) ==================== */
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "Centro de Mando — Octavio",
+    body: "Tienes un recordatorio programado.",
+    icon: "/icon.svg",
+    badge: "/icon.svg",
+    tag: "cm-octavio-push",
+    url: "/"
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch {
+      const txt = event.data.text();
+      if (txt) payload.body = txt;
+    }
+  }
+
+  const options = {
+    body: payload.body || "Tienes un recordatorio programado.",
+    icon: payload.icon || "/icon.svg",
+    badge: payload.badge || "/icon.svg",
+    vibrate: [180, 70, 180],
+    tag: payload.tag || "cm-octavio-push",
+    renotify: true,
+    requireInteraction: false,
+    data: {
+      url: payload.url || "/",
+      reminderId: payload.reminderId || null
+    }
+  };
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title || "Centro de Mando — Octavio", options)
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || "/";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url && new URL(client.url).origin === self.location.origin && "focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });

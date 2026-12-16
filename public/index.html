@@ -788,6 +788,52 @@
     }
     .key-shield-banner.unset { background: var(--blue-tint); border-color: var(--blue-border); color: var(--blue-ice); }
 
+    .push-box {
+      background: #0C0F16;
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .push-status-pill {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      background: var(--blue-tint);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-ice);
+    }
+    .push-status-pill.active { background: var(--green-soft); border-color: var(--green-border); color: #86EFAC; }
+    .push-status-pill.warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); color: #FCD34D; }
+    .push-status-pill.blocked { background: var(--red-soft); border-color: var(--red-border); color: #FCA5A5; }
+    .push-actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .push-actions-row > button { flex: 1; min-width: 150px; }
+
+    .reminder-list { display: flex; flex-direction: column; gap: 6px; }
+    .reminder-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #0E121B;
+      border: 1px solid var(--border-subtle);
+    }
+    .reminder-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .reminder-title { font-size: 12.5px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reminder-sub { font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reminder-time { font-family: var(--font-mono); font-size: 11px; color: var(--blue-ice); }
+    .reminder-del-btn {
+      width: 26px; height: 26px; border-radius: 6px; color: var(--text-muted);
+      display: grid; place-items: center; flex-shrink: 0; font-size: 15px;
+    }
+    .reminder-del-btn:hover { background: var(--red-soft); color: #FCA5A5; }
+
     .modal-backdrop { position: fixed; inset: 0; background: rgba(5, 7, 11, 0.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
     .modal-backdrop.open { display: flex; animation: fadeIn 0.16s var(--ease); }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1111,6 +1157,18 @@
                 </div>
               </div>
             </div>
+
+            <!-- RECORDATORIOS PUSH PENDIENTES -->
+            <div class="card" id="agendaRemindersCard" style="display:none;">
+              <div class="section-head">
+                <div class="section-label">
+                  <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                  <span>Notificaciones pendientes (<span id="agendaRemindersCount">0</span>)</span>
+                </div>
+                <button type="button" class="link-action" id="openPushSettingsFromAgendaBtn">Configurar Push</button>
+              </div>
+              <div class="reminder-list" id="agendaRemindersList"></div>
+            </div>
           </div>
 
           <!-- SUBVISTA B: BALANCE -->
@@ -1400,6 +1458,21 @@
       </div>
 
       <div class="field-group">
+        <div class="field-label">
+          <span>Notificaciones Push en iPhone</span>
+          <span class="autosave-tag" id="pushPendingCountTag">0 pendientes</span>
+        </div>
+        <div class="push-box">
+          <div class="push-status-pill" id="pushStatusPill">Comprobando estado de notificaciones...</div>
+          <div class="push-actions-row">
+            <button type="button" class="btn-primary" id="enablePushBtn">Activar notificaciones en este teléfono</button>
+            <button type="button" class="btn-subtle" id="testPushBtn">Enviar notificación de prueba ahora</button>
+          </div>
+          <div class="reminder-list" id="settingsRemindersList"></div>
+        </div>
+      </div>
+
+      <div class="field-group">
         <span class="field-label">Respaldo de datos</span>
         <div class="backup-row">
           <button type="button" class="btn-subtle" id="exportBackupBtn">Exportar JSON</button>
@@ -1601,6 +1674,19 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
                 },
                 required: ["accion"]
               }
+            },
+            {
+              name: "programar_notificacion",
+              description: "Programa una notificación Push nativa que llegará a la pantalla de bloqueo del iPhone de Octavio a la fecha y hora exacta indicada, incluso con la app cerrada. Calcula siempre fecha_hora_iso en formato ISO-8601 con el offset de zona horaria local proporcionado en el contexto (ej: 2026-12-16T08:00:00-04:00).",
+              parameters: {
+                type: "OBJECT",
+                properties: {
+                  titulo: { type: "STRING", description: "Título corto y claro de la notificación (ej: 'Llamada de Ecomflow', 'Grabar videos')." },
+                  mensaje: { type: "STRING", description: "Mensaje o detalle útil del recordatorio." },
+                  fecha_hora_iso: { type: "STRING", description: "Fecha y hora exacta en ISO-8601 incluyendo zona horaria (ej: '2026-12-16T08:00:00-04:00')." }
+                },
+                required: ["titulo", "mensaje", "fecha_hora_iso"]
+              }
             }
           ]
         }
@@ -1648,6 +1734,13 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
 
         apiKey: "",
         serverKeyConfigured: false,
+
+        push: {
+          vapidPublicKey: "",
+          subscribed: false,
+          endpoint: "",
+          reminders: []
+        },
 
         activeDesktopView: "today",
         activeMobileTab: "today",
@@ -1747,6 +1840,10 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
         journalPositive: document.getElementById("journalPositive"),
         journalNegative: document.getElementById("journalNegative"),
         journalImprove: document.getElementById("journalImprove"),
+        agendaRemindersCard: document.getElementById("agendaRemindersCard"),
+        agendaRemindersCount: document.getElementById("agendaRemindersCount"),
+        agendaRemindersList: document.getElementById("agendaRemindersList"),
+        openPushSettingsFromAgendaBtn: document.getElementById("openPushSettingsFromAgendaBtn"),
 
         habitSpaceModal: document.getElementById("habitSpaceModal"),
         habitSpaceHeaderIcon: document.getElementById("habitSpaceHeaderIcon"),
@@ -1817,6 +1914,11 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
         toggleApiVisibilityBtn: document.getElementById("toggleApiVisibilityBtn"),
         customInstructionsInput: document.getElementById("customInstructionsInput"),
         resetCustomPromptBtn: document.getElementById("resetCustomPromptBtn"),
+        pushStatusPill: document.getElementById("pushStatusPill"),
+        pushPendingCountTag: document.getElementById("pushPendingCountTag"),
+        enablePushBtn: document.getElementById("enablePushBtn"),
+        testPushBtn: document.getElementById("testPushBtn"),
+        settingsRemindersList: document.getElementById("settingsRemindersList"),
         exportBackupBtn: document.getElementById("exportBackupBtn"),
         importBackupBtn: document.getElementById("importBackupBtn"),
         importBackupFile: document.getElementById("importBackupFile"),
@@ -2146,6 +2248,9 @@ CONTROL TOTAL DE LA APLICACIÓN (HERRAMIENTAS):
             if (data && data.serverKeyConfigured) {
               state.serverKeyConfigured = true;
               updateAgentStatusUI();
+            }
+            if (data && data.vapidPublicKey) {
+              state.push.vapidPublicKey = data.vapidPublicKey;
             }
           }
         } catch {}
@@ -3259,11 +3364,265 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
             flashDomNode(el.stopwatchCard);
             flashDomNode(el.liveTimerPill);
           }
+          if (state.push.reminders.length > 0 && el.agendaRemindersCard) {
+            // Optional highlight if reminder added
+          }
         });
         if (toastText) showToast(toastText);
       }
 
-      function executeAgentTool(name, rawArgs) {
+      /* ==================== WEB PUSH NOTIFICATIONS (iPHONE PWA + CLOUDFLARE WORKER) ==================== */
+      function urlBase64ToUint8Array(base64String) {
+        const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+        const raw = atob(base64);
+        const out = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+      }
+
+      function getLocalIsoWithOffset(dateObj = new Date()) {
+        const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
+        const tzMin = -dateObj.getTimezoneOffset();
+        const sign = tzMin >= 0 ? "+" : "-";
+        const offH = pad(tzMin / 60);
+        const offM = pad(tzMin % 60);
+        return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}${sign}${offH}:${offM}`;
+      }
+
+      function getUserTimezoneName() {
+        try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Caracas"; }
+        catch { return "America/Caracas"; }
+      }
+
+      function formatReminderWhen(iso) {
+        const ts = Date.parse(iso);
+        if (!Number.isFinite(ts)) return iso;
+        const dt = new Date(ts);
+        const now = new Date();
+        const dtDay = `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`;
+        const todayStr = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+        const tom = new Date(now); tom.setDate(tom.getDate() + 1);
+        const tomStr = `${tom.getFullYear()}-${tom.getMonth()}-${tom.getDate()}`;
+        const timePart = dt.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" });
+        if (dtDay === todayStr) return `Hoy ${timePart}`;
+        if (dtDay === tomStr) return `Mañana ${timePart}`;
+        const datePart = dt.toLocaleDateString("es-VE", { weekday: "short", day: "numeric", month: "short" });
+        return `${datePart} · ${timePart}`;
+      }
+
+      function isIosDevice() {
+        return /iPad|iPhone|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      }
+
+      function isStandalonePWA() {
+        return window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+      }
+
+      async function refreshPushStatusUI() {
+        if (!el.pushStatusPill) return;
+        el.pushStatusPill.classList.remove("active", "warn", "blocked");
+
+        const iosBrowserOnly = isIosDevice() && !isStandalonePWA();
+        if (iosBrowserOnly) {
+          el.pushStatusPill.classList.add("warn");
+          el.pushStatusPill.textContent = "En iPhone debes abrir esta app desde el icono de tu Pantalla de Inicio (Compartir → Añadir a pantalla de inicio) para activar Push.";
+          return;
+        }
+
+        if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+          el.pushStatusPill.classList.add("warn");
+          el.pushStatusPill.textContent = "Este navegador no soporta Web Push. Ábrela como app instalada en tu iPhone (iOS 16.4+).";
+          return;
+        }
+
+        if (Notification.permission === "denied") {
+          el.pushStatusPill.classList.add("blocked");
+          el.pushStatusPill.textContent = "× Notificaciones bloqueadas. Actívalas en Ajustes de iOS → Notificaciones → Centro Mando.";
+          return;
+        }
+
+        try {
+          const reg = await navigator.serviceWorker.getRegistration("/");
+          const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+          if (sub && Notification.permission === "granted") {
+            state.push.subscribed = true;
+            state.push.endpoint = sub.endpoint;
+            el.pushStatusPill.classList.add("active");
+            el.pushStatusPill.textContent = "● Notificaciones Push activas en este teléfono";
+            el.enablePushBtn.textContent = "Resincronizar este teléfono";
+            return;
+          }
+        } catch {}
+
+        state.push.subscribed = false;
+        el.pushStatusPill.textContent = "○ Listo para activar notificaciones en este teléfono";
+        el.enablePushBtn.textContent = "Activar notificaciones en este teléfono";
+      }
+
+      async function enablePushNotifications() {
+        if (isIosDevice() && !isStandalonePWA()) {
+          showToast("Ábrela desde tu Pantalla de Inicio en iPhone");
+          refreshPushStatusUI();
+          return;
+        }
+        if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+          showToast("Web Push no disponible en este navegador");
+          return;
+        }
+
+        el.enablePushBtn.disabled = true;
+        el.enablePushBtn.textContent = "Activando...";
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm !== "granted") {
+            showToast("Permiso de notificaciones no concedido");
+            await refreshPushStatusUI();
+            return;
+          }
+
+          let reg = await navigator.serviceWorker.getRegistration("/");
+          if (!reg) reg = await navigator.serviceWorker.register("/sw.js");
+          reg = await navigator.serviceWorker.ready;
+
+          let publicKey = state.push.vapidPublicKey;
+          if (!publicKey) {
+            const pkRes = await fetch("/api/push/public-key", { cache: "no-store" });
+            const pkData = await pkRes.json().catch(() => ({}));
+            if (!pkRes.ok || !pkData.publicKey) throw new Error(pkData.error || "No se pudo obtener la clave VAPID del Worker.");
+            publicKey = pkData.publicKey;
+            state.push.vapidPublicKey = publicKey;
+          }
+
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(publicKey)
+            });
+          }
+
+          const subRes = await fetch("/api/push/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              subscription: sub.toJSON(),
+              timezone: getUserTimezoneName(),
+              deviceLabel: isIosDevice() ? "iPhone PWA" : "Navegador"
+            })
+          });
+          const subData = await subRes.json().catch(() => ({}));
+          if (!subRes.ok || !subData.ok) throw new Error(subData.error || "No se pudo registrar el dispositivo.");
+
+          state.push.subscribed = true;
+          state.push.endpoint = sub.endpoint;
+          showToast("Notificaciones Push activadas en este teléfono");
+          await refreshPushStatusUI();
+        } catch (err) {
+          showToast(`Error Push: ${err && err.message ? err.message : "No se pudo activar"}`);
+          await refreshPushStatusUI();
+        } finally {
+          el.enablePushBtn.disabled = false;
+        }
+      }
+
+      async function sendTestPushNotification() {
+        el.testPushBtn.disabled = true;
+        el.testPushBtn.textContent = "Enviando...";
+        try {
+          let subJson = null;
+          if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration("/");
+            const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+            if (sub) subJson = sub.toJSON();
+          }
+
+          const res = await fetch("/api/push/test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              subscription: subJson,
+              title: "Centro de Mando — Octavio",
+              message: "Notificación de prueba recibida en tu iPhone."
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || (data.details && data.details[0]?.error) || "Primero activa las notificaciones en este teléfono.");
+          }
+          showToast("Notificación de prueba enviada");
+        } catch (err) {
+          showToast(`Prueba Push: ${err && err.message ? err.message : "Error de envío"}`);
+        } finally {
+          el.testPushBtn.disabled = false;
+          el.testPushBtn.textContent = "Enviar notificación de prueba ahora";
+        }
+      }
+
+      async function fetchScheduledReminders() {
+        if (window.location.protocol !== "https:" && window.location.protocol !== "http:") return;
+        try {
+          const res = await fetch("/api/push/reminders", { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data.reminders)) {
+            state.push.reminders = data.reminders;
+            renderRemindersLists();
+          }
+        } catch {}
+      }
+
+      async function cancelScheduledReminder(id) {
+        if (!id) return;
+        try {
+          const res = await fetch(`/api/push/reminders/${encodeURIComponent(id)}`, { method: "DELETE" });
+          if (res.ok) {
+            state.push.reminders = state.push.reminders.filter((r) => r.id !== id);
+            renderRemindersLists();
+            showToast("Recordatorio cancelado");
+          }
+        } catch {
+          showToast("No se pudo cancelar el recordatorio");
+        }
+      }
+
+      function renderRemindersIntoContainer(container, pendingList) {
+        if (!container) return;
+        container.innerHTML = "";
+        if (pendingList.length === 0) {
+          container.innerHTML = `<div class="field-hint" style="text-align:center; padding:6px 0;">Sin notificaciones pendientes. Pídele al Agente IA: «Avísame mañana a las 8 am...»</div>`;
+          return;
+        }
+        pendingList.forEach((rem) => {
+          const row = document.createElement("div");
+          row.className = "reminder-row";
+          row.dataset.reminderId = rem.id;
+          row.innerHTML = `
+            <div class="reminder-info">
+              <div class="reminder-time">${escapeHtml(formatReminderWhen(rem.fireAtIso))}</div>
+              <div class="reminder-title">${escapeHtml(rem.title)}</div>
+              ${rem.message && rem.message !== rem.title ? `<div class="reminder-sub">${escapeHtml(rem.message)}</div>` : ""}
+            </div>
+            <button type="button" class="reminder-del-btn" title="Cancelar recordatorio" aria-label="Cancelar recordatorio">×</button>
+          `;
+          row.querySelector(".reminder-del-btn").addEventListener("click", () => cancelScheduledReminder(rem.id));
+          container.appendChild(row);
+        });
+      }
+
+      function renderRemindersLists() {
+        const pending = (state.push.reminders || []).filter((r) => r && r.status === "pendiente");
+        if (el.pushPendingCountTag) el.pushPendingCountTag.textContent = `${pending.length} pendiente${pending.length === 1 ? "" : "s"}`;
+        renderRemindersIntoContainer(el.settingsRemindersList, pending);
+
+        if (el.agendaRemindersCard) {
+          el.agendaRemindersCard.style.display = pending.length > 0 ? "block" : "none";
+          if (el.agendaRemindersCount) el.agendaRemindersCount.textContent = String(pending.length);
+          renderRemindersIntoContainer(el.agendaRemindersList, pending);
+        }
+      }
+
+      async function executeAgentTool(name, rawArgs) {
         const args = rawArgs && typeof rawArgs === "object" ? rawArgs : {};
 
         if (name === "editar_cronograma_habito") {
@@ -3500,6 +3859,56 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           return { ok: false, tool: name, title: "Acción no reconocida", detail: act };
         }
 
+        if (name === "programar_notificacion") {
+          const title = String(args.titulo || "Recordatorio").trim().slice(0, 100);
+          const message = String(args.mensaje || title).trim().slice(0, 240);
+          const rawIso = String(args.fecha_hora_iso || "").trim();
+          const ts = Date.parse(rawIso);
+          if (!Number.isFinite(ts)) {
+            return { ok: false, tool: name, title: "Fecha inválida", detail: `No pude interpretar la fecha "${rawIso}".` };
+          }
+          const tz = getUserTimezoneName();
+          try {
+            const res = await fetch("/api/push/schedule", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                titulo: title,
+                mensaje: message,
+                fecha_hora_iso: new Date(ts).toISOString(),
+                timezone: tz
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+              throw new Error(data.error || `HTTP ${res.status}`);
+            }
+            if (data.reminder) {
+              state.push.reminders.push(data.reminder);
+              state.push.reminders.sort((a, b) => Date.parse(a.fireAtIso || 0) - Date.parse(b.fireAtIso || 0));
+              renderRemindersLists();
+              requestAnimationFrame(() => flashDomNode(el.agendaRemindersCard));
+            }
+            const whenLabel = formatReminderWhen(new Date(ts).toISOString());
+            showToast(`Notificación programada: ${whenLabel}`);
+            return {
+              ok: true,
+              tool: name,
+              title: `Notificación programada · ${whenLabel}`,
+              detail: `${title}${message && message !== title ? ` — ${message}` : ""}`,
+              reminderId: data.reminder ? data.reminder.id : null,
+              fireAtIso: new Date(ts).toISOString()
+            };
+          } catch (err) {
+            return {
+              ok: false,
+              tool: name,
+              title: "No se pudo programar Push",
+              detail: err && err.message ? err.message : "Verifica conexión con el Worker."
+            };
+          }
+        }
+
         return { ok: false, tool: name, title: "Acción desconocida", detail: name };
       }
 
@@ -3511,7 +3920,7 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           timestamp: Date.now(),
           text:
             "Hola Octavio. Pregúntame cualquier tema (estudios, ciencia, inglés, negocios, programación) o pídeme que controle la app directamente por texto, foto o **Hablar en vivo**.\n\n" +
-            "Por ejemplo: *«Cambia el martes en Entrenar a espalda y bíceps»*, *«Registra 45 minutos en Ecomflow»* o *«¿Cómo voy hoy?»*.",
+            "Por ejemplo: *«Cambia el martes en Entrenar a espalda y bíceps»*, *«Mañana a las 8 am avísame de la llamada de Ecomflow»* o *«¿Cómo voy hoy?»*.",
           scheduledItems: [],
           executedActions: []
         };
@@ -3537,6 +3946,8 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
 
       function buildSystemPrompt(isLiveVoice = false) {
         const now = new Date();
+        const localIsoNow = getLocalIsoWithOffset(now);
+        const tzName = getUserTimezoneName();
         const timeStr = now.toLocaleString("es-VE", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
         const todayKey = getTodayDayKey();
         const ws = computeWeekStats(state.currentWeek);
@@ -3563,9 +3974,14 @@ Dame un diagnóstico breve y 3 ajustes claros para la próxima semana.`;
           return (itStr || jStr) ? `- ${d.label}: ${itStr || "(vacío)"}${jStr ? ` // Bitácora: ${jStr}` : ""}` : null;
         }).filter(Boolean).join("\n") || "(Sin tareas)";
 
+        const pendingPush = (state.push.reminders || []).filter((r) => r && r.status === "pendiente");
+        const pushLines = pendingPush.length
+          ? pendingPush.map((r) => `- ${formatReminderWhen(r.fireAtIso)} (${r.fireAtIso}): ${r.title} — ${r.message}`).join("\n")
+          : "(Sin notificaciones Push programadas)";
+
         return `${state.customInstructions || DEFAULT_CUSTOM_INSTRUCTIONS}
 
-DATOS EN VIVO DE LA APP (${timeStr} | Hoy: ${getDayLabel(todayKey)}):
+DATOS EN VIVO DE LA APP (${timeStr} | ISO local exacto: ${localIsoNow} | Zona horaria: ${tzName} | Hoy: ${getDayLabel(todayKey)}):
 - Racha: ${state.stats.streakCount || 0} días | Tiempo hoy: ${formatDuration(getTotalSecondsToday())} | Tiempo semana: ${formatDuration(ws.totalFocusSeconds)} | Cumplimiento semana: ${ws.overallPct}%
 
 HÁBITOS Y CRONOGRAMAS:
@@ -3573,6 +3989,12 @@ ${habitsDetail}
 
 AGENDA SEMANAL (${state.currentWeek.label}):
 ${weekLines}
+
+NOTIFICACIONES PUSH PROGRAMADAS:
+${pushLines}
+
+REGLA DE NOTIFICACIONES PUSH:
+- Si Octavio pide que le avises, recuerdes o programes una notificación a una fecha/hora (ej. "Mañana a las 8 am", "Hoy a las 6 pm", "El viernes a las 10 am"), llama SIEMPRE a \`programar_notificacion(titulo, mensaje, fecha_hora_iso)\` usando el offset horario exacto de \`${localIsoNow}\`.
 
 ${isLiveVoice ? "MODO VOZ EN VIVO ACTIVO: Responde en español hablado natural, breve y directo (máximo 3 frases cortas, sin listas largas ni asteriscos markdown)." : ""}
 Si escaneas una imagen con varias fechas/evaluaciones que Octavio pueda querer revisar antes de agendar, puedes añadir al final:
@@ -3725,17 +4147,18 @@ WEEK_SCHEDULE_JSON-->`;
           // Preserve exact model turn (including any thoughtSignature)
           loopContents.push(modelContent);
 
-          const responseParts = fnCalls.map((part) => {
+          const responseParts = [];
+          for (const part of fnCalls) {
             const fc = part.functionCall;
-            const res = executeAgentTool(fc.name, fc.args || {});
+            const res = await executeAgentTool(fc.name, fc.args || {});
             executedActions.push(res);
-            return {
+            responseParts.push({
               functionResponse: {
                 name: fc.name,
                 response: res
               }
-            };
-          });
+            });
+          }
 
           loopContents.push({ role: "user", parts: responseParts });
         }
@@ -4431,6 +4854,9 @@ WEEK_SCHEDULE_JSON-->`;
         el.toggleApiVisibilityBtn.textContent = "Ver";
         el.customInstructionsInput.value = state.customInstructions || DEFAULT_CUSTOM_INSTRUCTIONS;
         updateAgentStatusUI();
+        refreshPushStatusUI();
+        renderRemindersLists();
+        fetchScheduledReminders();
         el.settingsModal.classList.add("open");
       }
 
@@ -4666,9 +5092,12 @@ WEEK_SCHEDULE_JSON-->`;
         el.quickPromptBtns.forEach((btn) => btn.addEventListener("click", () => sendChatMessage(btn.dataset.prompt || "")));
         el.clearChatBtn.addEventListener("click", () => { state.chatHistory = [buildWelcomeMessage()]; saveChat(); renderChat(); showToast("Chat reiniciado"); });
 
-        // Settings
+        // Settings & Web Push
         el.openSettingsTopBtn.addEventListener("click", openSettingsModal);
         el.openSettingsChatBtn.addEventListener("click", openSettingsModal);
+        el.openPushSettingsFromAgendaBtn.addEventListener("click", openSettingsModal);
+        el.enablePushBtn.addEventListener("click", enablePushNotifications);
+        el.testPushBtn.addEventListener("click", sendTestPushNotification);
         el.closeSettingsBtn.addEventListener("click", closeSettingsModal);
         el.cancelSettingsBtn.addEventListener("click", closeSettingsModal);
         el.settingsModal.addEventListener("click", (e) => { if (e.target === el.settingsModal) closeSettingsModal(); });
@@ -4714,6 +5143,7 @@ WEEK_SCHEDULE_JSON-->`;
         document.addEventListener("visibilitychange", () => {
           if (!document.hidden) {
             renderStopwatchUI();
+            fetchScheduledReminders();
             if (state.liveVoice.active && !state.liveVoice.muted && state.liveVoice.status === "listening" && !state.liveVoice.recognition) {
               scheduleLiveListenRestart(state.liveVoice.sessionToken, 350);
             }
@@ -4733,11 +5163,17 @@ WEEK_SCHEDULE_JSON-->`;
         renderEverything();
         ensureStopwatchTickLoop();
 
-        await Promise.all([syncApiKeyAcrossAllStores(), hydrateFromIDB(), checkWorkerServerConfig()]);
-
         if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
           navigator.serviceWorker.register("/sw.js").catch(() => {});
         }
+
+        await Promise.all([
+          syncApiKeyAcrossAllStores(),
+          hydrateFromIDB(),
+          checkWorkerServerConfig(),
+          fetchScheduledReminders(),
+          refreshPushStatusUI()
+        ]);
       }
 
       // Expose clean internal hook for automated verification (non-intrusive)
